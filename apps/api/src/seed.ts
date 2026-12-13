@@ -12,6 +12,13 @@ async function main() {
   const email = (process.env.SEED_ADMIN_EMAIL ?? 'admin@envirotech.local').toLowerCase();
   const password = process.env.SEED_ADMIN_PASSWORD ?? 'ChangeMe@123';
 
+  // The example password is public (it is in .env.example). Never create a production admin with it.
+  const existingAdmin = await prisma.user.findUnique({ where: { email } });
+  const realDeployment = process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE === 'true'; // HTTPS = public server
+  if (!existingAdmin && realDeployment && (password === 'ChangeMe@123' || password.length < 10)) {
+    throw new Error('Set SEED_ADMIN_PASSWORD to a private password of at least 10 characters before the first production start.');
+  }
+
   const admin = await prisma.user.upsert({
     where: { email },
     update: {},
