@@ -1,0 +1,38 @@
+# Shared http-level settings. Rendered by the nginx image at start-up: ${VAR} values come
+# from the container environment (see docker-compose.yml); nginx's own $variables are untouched.
+
+# ---- Logging: one JSON line per request, with the request id the API also logs.
+log_format json escape=json '{"time":"$time_iso8601","id":"$request_id","ip":"$remote_addr",'
+  '"method":"$request_method","uri":"$request_uri","status":$status,"bytes":$body_bytes_sent,'
+  '"rt":$request_time,"upstream":"$upstream_addr","urt":"$upstream_response_time","ua":"$http_user_agent"}';
+access_log /var/log/nginx/access.log json;
+
+# ---- Performance (sendfile and keepalive_timeout 65s are already set in the base nginx.conf)
+tcp_nopush on;
+server_tokens off;
+gzip on;
+gzip_comp_level 5;
+gzip_min_length 1024;
+gzip_vary on;
+gzip_proxied any;
+gzip_types text/plain text/css application/json application/javascript text/javascript application/manifest+json image/svg+xml;
+
+# ---- Abuse protection (per client IP). Burst absorbs normal page loads.
+limit_req_zone $binary_remote_addr zone=api:10m rate=20r/s;
+limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;
+limit_conn_zone $binary_remote_addr zone=perip:10m;
+limit_req_status 429;
+limit_conn_status 429;
+
+# ---- Load balancing across API replicas.
+# Docker's DNS returns one address per replica; `resolve` re-reads it every 10s, so
+# `docker compose up --scale api=N` takes effect without restarting nginx.
+resolver ${DNS_RESOLVER} valid=10s ipv6=off;
+resolver_timeout 5s;
+
+upstream api_backend {
+    zone api_backend 64k;
+    least_conn;                                   # send each request to the least busy replica
+    server ${API_UPSTREAM} resolve max_fails=3 fail_timeout=10s;
+    keepalive 32;                                 # reuse connections to the API
+}

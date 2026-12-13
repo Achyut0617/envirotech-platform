@@ -1,0 +1,63 @@
+# VM production overrides (HTTPS + images from GitHub Container Registry).
+# Always used together with the base file; deploy/vm/deploy.sh does this for you:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+services:
+  api:
+    restart: always
+    environment:
+      COOKIE_SECURE: "true"
+      APP_URL: https://${DOMAIN}
+      CORS_ORIGINS: https://${DOMAIN}
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" } # keeps disk from filling up
+
+  web:
+    restart: always
+    ports:
+      - "443:443"
+    environment:
+      SERVER_NAME: ${DOMAIN}
+    volumes:
+      - ./deploy/nginx/tls/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./deploy/certbot/conf:/etc/letsencrypt:ro
+      - ./deploy/certbot/www:/var/www/certbot:ro
+    # Reload every 6 hours so renewed certificates are picked up without downtime.
+    command: ["/bin/sh", "-c", "while :; do sleep 6h; nginx -s reload; done & exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+    logging: *logging
+
+  db:
+    restart: always
+    logging: *logging
+
+  certbot:
+    image: certbot/certbot:latest
+    restart: always
+    volumes:
+      - ./deploy/certbot/conf:/etc/letsencrypt
+      - ./deploy/certbot/www:/var/www/certbot
+    entrypoint: ["/bin/sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"]
+    logging: *logging
+
+  # Nightly database backup kept for 14 days in ./backups (copy it off the VM too!).
+  backup:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        while :; do
+          pg_dump -h db -U ${POSTGRES_USER} -d ${POSTGRES_DB} -Fc -f /backups/envirotech-$$(date +%F).dump && echo "backup ok"
+          find /backups -name '*.dump' -mtime +14 -delete
+          sleep 24h
+        done
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging

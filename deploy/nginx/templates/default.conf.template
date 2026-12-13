@@ -1,0 +1,7 @@
+# Plain HTTP server: used locally and anywhere TLS is handled in front (Render, Cloudflare...).
+# On the VM, docker-compose.prod.yml swaps this file for deploy/nginx/tls/default.conf.template.
+server {
+    listen 80 default_server;
+    server_name ${SERVER_NAME};
+    include /etc/nginx/conf.d/app-locations.inc;
+}

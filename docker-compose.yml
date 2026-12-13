@@ -1,0 +1,72 @@
+# Full stack on one machine: Postgres + N API replicas + nginx (serves the web app, load-balances the API).
+#
+#   docker compose up -d --build                 # start everything  → http://localhost:8080
+#   docker compose up -d --scale api=4           # horizontal scaling: 4 API containers
+#   docker compose up -d db                      # only the database (for `npm run dev`)
+#
+# Values come from .env (see .env.example). On the VM, add docker-compose.prod.yml for HTTPS.
+
+name: envirotech
+
+x-db-url: &db-url postgresql://${POSTGRES_USER:-envirotech}:${POSTGRES_PASSWORD:-envirotech}@db:5432/${POSTGRES_DB:-envirotech}?connection_limit=10
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-envirotech}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-envirotech}
+      POSTGRES_DB: ${POSTGRES_DB:-envirotech}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432" # reachable from this machine only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: ${API_IMAGE:-envirotech-api:local}
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: *db-url
+      DIRECT_URL: *db-url
+      UPLOAD_DIR: /app/uploads
+      TRUST_PROXY: 1
+    volumes:
+      - uploads:/app/uploads # shared by all replicas when STORAGE_DRIVER=local
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      replicas: ${API_REPLICAS:-2}
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    stop_grace_period: 20s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: ${WEB_IMAGE:-envirotech-web:local}
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  uploads:

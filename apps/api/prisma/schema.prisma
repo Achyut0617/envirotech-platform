@@ -1,0 +1,342 @@
+// Envirotech Platform data model.
+// Change it with:  npm run db:migrate -- --name <what_changed>
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ---------------------------------------------------------------- core
+
+enum Role {
+  ADMIN // everything, including users and feature switches
+  MANAGER // all business data
+  STAFF // engineers / technicians: field work, readings, task updates
+  CLIENT // read-only view of their own company's data
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         Role      @default(STAFF)
+  active       Boolean   @default(true)
+  clientId     String? // set for CLIENT users: limits what they can see
+  client       Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  refreshTokens  RefreshToken[]
+  notifications  Notification[]
+  assignedTasks  Task[]         @relation("TaskAssignee")
+  readings       Reading[]
+  auditLogs      AuditLog[]
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// Admin on/off switch for each optional module (see src/modules/registry.ts).
+model FeatureFlag {
+  key       String   @id
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  method     String
+  path       String
+  statusCode Int
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------- clients & enquiries (module: crm)
+
+model Client {
+  id            String   @id @default(cuid())
+  name          String
+  contactPerson String?
+  phone         String?
+  email         String?
+  address       String?
+  industry      String?
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  users      User[]
+  projects   Project[]
+  enquiries  Enquiry[]
+  plants     Plant[]
+  compliance ComplianceItem[]
+
+  @@index([name])
+}
+
+enum EnquirySource {
+  INDIAMART
+  JUSTDIAL
+  WEBSITE
+  REFERRAL
+  PHONE
+  OTHER
+}
+
+enum EnquiryStatus {
+  NEW
+  QUOTED
+  WON
+  LOST
+}
+
+model Enquiry {
+  id           String        @id @default(cuid())
+  title        String
+  clientId     String?
+  client       Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  contactName  String?
+  contactPhone String?
+  source       EnquirySource @default(OTHER)
+  service      String? // e.g. "ETP", "STP", "Stack monitoring"
+  capacityKld  Float?
+  status       EnquiryStatus @default(NEW)
+  quoteAmount  Float?
+  followUpDate DateTime?
+  notes        String?
+  projectId    String?       @unique // set when a WON enquiry becomes a project
+  project      Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([status])
+}
+
+// ---------------------------------------------------------------- projects (module: projects)
+
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  clientId    String?
+  client      Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  location    String?
+  status      ProjectStatus @default(ACTIVE)
+  startDate   DateTime
+  endDate     DateTime?
+  budget      Float         @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  tasks    Task[]
+  expenses Expense[]
+  files    FileObject[]
+  enquiry  Enquiry?
+
+  @@index([clientId])
+}
+
+enum TaskType {
+  PAPER
+  ONSITE
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String
+  type        TaskType  @default(PAPER)
+  note        String?
+  dueDate     DateTime?
+  completed   Boolean   @default(false)
+  assigneeId  String?
+  assignee    User?     @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  subtasks Subtask[]
+  expenses Expense[]
+  files    FileObject[]
+
+  @@index([projectId])
+}
+
+model Subtask {
+  id        String   @id @default(cuid())
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  title     String
+  completed Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([taskId])
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  taskId      String?
+  task        Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  date        DateTime
+  description String
+  amount      Float
+  createdAt   DateTime @default(now())
+
+  @@index([projectId])
+}
+
+model FileObject {
+  id         String   @id @default(cuid())
+  storageKey String   @unique
+  name       String
+  size       Int
+  mimeType   String
+  projectId  String?
+  project    Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  taskId     String?
+  task       Task?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  plantId    String?
+  plant      Plant?   @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  uploadedById String?
+  createdAt  DateTime @default(now())
+
+  @@index([projectId])
+  @@index([taskId])
+  @@index([plantId])
+}
+
+// ---------------------------------------------------------------- compliance (module: compliance)
+
+enum ComplianceType {
+  CONSENT_TO_ESTABLISH
+  CONSENT_TO_OPERATE
+  HAZARDOUS_WASTE_RETURN
+  ENVIRONMENTAL_STATEMENT
+  WATER_CESS_RETURN
+  MONITORING_REPORT
+  FIRE_SAFETY_AUDIT
+  OTHER
+}
+
+enum ComplianceStatus {
+  PENDING
+  SUBMITTED
+  DONE
+}
+
+model ComplianceItem {
+  id                 String           @id @default(cuid())
+  clientId           String
+  client             Client           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  type               ComplianceType
+  title              String
+  authority          String? // e.g. "MPCB"
+  referenceNo        String?
+  dueDate            DateTime
+  remindDaysBefore   Int              @default(30)
+  status             ComplianceStatus @default(PENDING)
+  notes              String?
+  lastRemindedAt     DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([dueDate, status])
+  @@index([clientId])
+}
+
+// ---------------------------------------------------------------- plant O&M (module: om)
+
+enum PlantType {
+  ETP
+  STP
+  WTP
+  RO
+  ZLD
+  OTHER
+}
+
+model Plant {
+  id          String    @id @default(cuid())
+  name        String
+  type        PlantType @default(ETP)
+  capacityKld Float?
+  location    String?
+  clientId    String?
+  client      Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  // Discharge limits used to flag readings, e.g. {"ph":{"min":5.5,"max":9},"bod":{"max":30}}
+  limits      Json?
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  readings Reading[]
+  files    FileObject[]
+
+  @@index([clientId])
+}
+
+model Reading {
+  id           String   @id @default(cuid())
+  plantId      String
+  plant        Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  takenAt      DateTime
+  flowKld      Float?
+  ph           Float?
+  cod          Float? // mg/L
+  bod          Float? // mg/L
+  tss          Float? // mg/L
+  mlss         Float? // mg/L
+  dissolvedO2  Float? // mg/L
+  sludgeKg     Float?
+  chemicals    String?
+  remarks      String?
+  recordedById String?
+  recordedBy   User?    @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@index([plantId, takenAt])
+}
