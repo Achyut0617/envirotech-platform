@@ -46,6 +46,10 @@ const schema = z
     MAIL_FROM: z.string().default('Envirotech <no-reply@example.com>'),
     APP_URL: z.string().default('http://localhost:5173'),
 
+    // Folder with the built web app. When set, the API also serves the web app from the same
+    // address (single-container hosting such as Render). Not needed behind nginx.
+    WEB_DIR: optionalString,
+
     JOBS_ENABLED: bool.default(true),
     REMINDER_CRON: z.string().default('0 8 * * *'),
   })

@@ -1,20 +1,28 @@
 # Render Blueprint: Dashboard → New → Blueprint → pick this repo.
-# Free setup: API = Docker web service (free plan), web = static site (free, never sleeps),
-# database = Neon (free Postgres, outside Render), files = Cloudflare R2 (free 10 GB).
 #
-# Deploys only after GitHub Actions CI passes (autoDeployTrigger: checksPass).
-# Variables marked `sync: false` are asked for once in the Render dashboard; see docs/ENVIRONMENT.md.
+# One free Docker web service runs the API *and* serves the web app from the same address
+# (root Dockerfile), so sign-in cookies are first-party in every browser.
+# Database: Render free Postgres (expires 30 days after creation; move to Neon for a free
+# database without expiry, see docs/DEPLOY.md). Files: Cloudflare R2 (free 10 GB).
+#
+# Variables marked `sync: false` are asked for once in the dashboard; see docs/ENVIRONMENT.md.
+
+databases:
+  - name: envirotech-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
 
 services:
   - type: web
-    name: envirotech-api
+    name: envirotech-platform
     runtime: docker
     plan: free
     region: singapore # closest free region to Maharashtra; cannot be changed later
-    dockerfilePath: ./apps/api/Dockerfile
+    dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
-    autoDeployTrigger: checksPass
+    autoDeployTrigger: checksPass # deploy only after GitHub Actions CI passes
     envVars:
       - key: NODE_ENV
         value: production
@@ -22,10 +30,10 @@ services:
         value: "1" # free plan has 0.1 CPU; raise on paid plans (or "auto")
       - key: TRUST_PROXY
         value: "1"
-      - key: DATABASE_URL # Neon *pooled* URL + &connection_limit=5
-        sync: false
-      - key: DIRECT_URL # Neon direct URL (used for migrations)
-        sync: false
+      - key: DATABASE_URL
+        fromDatabase: { name: envirotech-db, property: connectionString }
+      - key: DIRECT_URL
+        fromDatabase: { name: envirotech-db, property: connectionString }
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET
@@ -33,13 +41,11 @@ services:
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAMESITE
-        value: lax # the web site proxies /api, so cookies stay first-party
-      - key: CORS_ORIGINS
-        sync: false # e.g. https://envirotech-web.onrender.com
+        value: lax
       - key: APP_URL
-        sync: false # e.g. https://envirotech-web.onrender.com
+        sync: false # e.g. https://envirotech-platform.onrender.com
       - key: STORAGE_DRIVER
-        value: s3
+        value: local # switch to s3 once the R2 values below are filled in
       - key: S3_ENDPOINT
         sync: false # https://<ACCOUNT_ID>.r2.cloudflarestorage.com
       - key: S3_REGION
@@ -64,46 +70,3 @@ services:
         sync: false
       - key: MAIL_FROM
         sync: false
-
-  - type: web
-    name: envirotech-web
-    runtime: static
-    buildCommand: npm ci -w apps/web --include-workspace-root=false && npm run build -w apps/web
-    staticPublishPath: ./apps/web/dist
-    autoDeployTrigger: checksPass
-    envVars:
-      - key: VITE_API_URL
-        value: /api
-      - key: NODE_VERSION
-        value: "22"
-    routes:
-      # Same-origin API: the browser talks only to the web site, which forwards /api to the API service.
-      # If you rename the API service, update this URL.
-      - type: rewrite
-        source: /api/*
-        destination: https://envirotech-api.onrender.com/api/*
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    headers:
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: Referrer-Policy
-        value: strict-origin-when-cross-origin
-      - path: /*
-        name: Strict-Transport-Security
-        value: max-age=31536000; includeSubDomains
-      - path: /assets/*
-        name: Cache-Control
-        value: public, max-age=31536000, immutable
-      - path: /index.html
-        name: Cache-Control
-        value: no-cache
-      - path: /sw.js
-        name: Cache-Control
-        value: no-cache

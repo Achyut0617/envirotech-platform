@@ -2,19 +2,32 @@
 
 Two ways, both free. You can run both at once (they would use separate databases).
 
-## Option A: Render + Neon + Cloudflare R2 (no server to look after)
+## Option A: Render (no server to look after)
 
-1. **Neon** (https://neon.tech): create a project → copy the *pooled* connection string (for `DATABASE_URL`, add `&connection_limit=5`) and the *direct* one (for `DIRECT_URL`).
-2. **Cloudflare R2**: create a bucket `envirotech-files` → *Manage R2 API tokens* → token with Object Read & Write on that bucket. Note the endpoint `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, access key id and secret.
-3. **Render**: New → **Blueprint** → choose this GitHub repo. Render reads `render.yaml` and asks for each `sync: false` value (see [ENVIRONMENT.md](ENVIRONMENT.md)).
-4. After the first deploy, open the web URL and sign in with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`. Change the password under *Account*.
+One free Docker web service runs the API **and** serves the web app (root `Dockerfile`), so
+the browser talks to a single address and sign-in cookies are first-party everywhere.
 
-From then on: push to `main` → GitHub Actions runs CI → Render deploys automatically **only if CI passed**.
+1. Render → New → **Blueprint** → choose this repo. `render.yaml` creates the service and a free Postgres, and links them.
+2. Fill in the asked-for values (see [ENVIRONMENT.md](ENVIRONMENT.md)): at least `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` (10+ characters), `APP_URL`.
+3. Open the service URL, sign in, change the password under *Account*.
 
-Free-plan notes:
-- The API sleeps after ~15 minutes idle. The first request then takes about 30–60 seconds; the web app shows "server is starting" and retries on its own. A free uptime monitor (e.g. UptimeRobot pinging `/api/health` every 10 minutes) keeps it awake during office hours.
-- The web site proxies `/api` to the API service, so cookies are first-party. If you rename the API service, update the rewrite URL in `render.yaml`.
-- Fallback if Render's rewrite ever does not forward cookies: set `VITE_API_URL=https://envirotech-api.onrender.com/api` on the web service, and on the API `COOKIE_SAMESITE=none` and `CORS_ORIGINS=<web URL>`.
+From then on: push to `main` → GitHub Actions runs CI → Render deploys **only if CI passed**.
+
+### Files: switch to Cloudflare R2
+Render's disk is wiped on every deploy, so uploaded files only survive in R2:
+create a bucket + an API token (Object Read & Write on that bucket), then set on the service
+`STORAGE_DRIVER=s3`, `S3_ENDPOINT=https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, `S3_BUCKET`,
+`S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
+
+### Database: move to Neon before the free Render database expires
+Render's free Postgres expires 30 days after creation. Neon's free plan does not expire:
+1. Create a Neon project; copy the *pooled* URL (add `&connection_limit=5`) and the *direct* URL.
+2. Copy the data: `pg_dump "<render external url>" -Fc -f et.dump` then `pg_restore -d "<neon direct url>" --no-owner et.dump`.
+3. On the Render service set `DATABASE_URL` (pooled) and `DIRECT_URL` (direct). It redeploys by itself.
+
+### Free-plan notes
+- The service sleeps after ~15 minutes idle; the first request then takes 30–60 s and the web app shows "server is starting" and retries. A free uptime monitor (e.g. UptimeRobot on `/api/health` every 10 min) keeps it awake.
+- nginx is not used on Render (Render's own proxy handles HTTPS); the nginx setup below is for the VM.
 
 ## Option B: Oracle Cloud Always Free VM (always on, full nginx)
 

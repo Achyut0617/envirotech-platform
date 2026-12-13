@@ -23,6 +23,11 @@ function toAppError(err: unknown): AppError {
     return new AppError(400, 'UPLOAD_ERROR', message);
   }
   if (err instanceof SyntaxError && 'body' in err) return new AppError(400, 'BAD_JSON', 'Request body is not valid JSON');
+  // Errors from Express internals / static files carry an HTTP status (e.g. 404 missing asset).
+  const status = (err as { status?: unknown })?.status;
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    return new AppError(status, status === 404 ? 'NOT_FOUND' : 'BAD_REQUEST', status === 404 ? 'Not found' : 'Bad request');
+  }
   return new AppError(500, 'INTERNAL_ERROR', 'Something went wrong. Please try again.');
 }
 
