@@ -2,7 +2,7 @@
 # Multi-stage build: small final image, no dev tools, runs as a non-root user.
 # Build from the repo root:  docker build -f apps/api/Dockerfile .
 
-FROM node:22-alpine AS deps
+FROM node:26-alpine AS deps
 WORKDIR /app
 RUN apk add --no-cache openssl
 COPY package.json package-lock.json ./
@@ -17,7 +17,7 @@ RUN cd apps/api && npx prisma generate && npx tsc -p tsconfig.build.json
 # Keep only production dependencies (prisma CLI is one: it runs migrations at start-up).
 RUN npm prune --omit=dev -w apps/api
 
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 RUN apk add --no-cache openssl tini
 ENV NODE_ENV=production PORT=4000
 WORKDIR /app
