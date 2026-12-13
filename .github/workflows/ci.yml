@@ -45,7 +45,11 @@ jobs:
       - run: npm ci
       - name: Check migrations match the schema
         working-directory: apps/api
-        run: npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "$TEST_DATABASE_URL" --exit-code
+        # Uses its own scratch database so the test database stays empty.
+        run: |
+          PGPASSWORD=envirotech psql -h localhost -U envirotech -d postgres -c "CREATE DATABASE envirotech_shadow"
+          npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url "postgresql://envirotech:envirotech@localhost:5432/envirotech_shadow" --exit-code
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
