@@ -15,7 +15,7 @@ ENV VITE_API_URL=$VITE_API_URL VITE_APP_NAME=$VITE_APP_NAME
 RUN npm run build -w apps/web
 
 # nginx >= 1.27.3 is required for `resolve` in upstream blocks (dynamic API replicas).
-FROM nginx:1.28-alpine AS runtime
+FROM nginx:1.31-alpine AS runtime
 # Defaults; override with container environment variables.
 ENV API_UPSTREAM=api:4000 \
     DNS_RESOLVER=127.0.0.11 \
