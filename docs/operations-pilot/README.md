@@ -25,6 +25,19 @@ The product already has connected clients, projects, site records, quote convers
 | Sales | [Follow-ups](../../apps/api/src/modules/dashboard/routes.ts#L69-L77) show six dated records. [Enquiries](../../apps/api/prisma/schema.prisma#L128-L146) lack a responsible salesperson. | Require an owner and next action or a reason to close. Give undated records their own filter. Every summary opens its full list. Keep a contact history and log the reason for a lost quote. |
 | Finance | [Conversion](../../apps/api/src/modules/enquiries/routes.ts#L53-L69) assigns the quote to the budget. The [schema](../../apps/api/prisma/schema.prisma) tracks expenses without an invoice or payment ledger. | Separate accepted value, estimated cost, actual direct costs, milestones, invoices and receipts. Reconcile with existing accounts, including partial payments and adjustments. Use paise or decimal values for new money fields. Never silently reinterpret existing budgets. |
 
+## Design concept
+
+![Proposed Envirotech manager dashboard and engineer site log using sample data](concept.png)
+
+The illustration shows the target layout. The [interactive pilot](envirotech-pilot.html) demonstrates a subset of it. In the pilot, the manager sees both the incomplete entry and the pending retest under Site checks. Photo capture and persistent offline storage are future features.
+
+### Walkthrough for the pilot team
+
+1. Under Today, select Renewals. Check that there are two records, then choose Show all.
+2. Open Riverbend ETP. Save a draft, enter a sample TSS value and simulate reconnecting. The manager should see Needs review, with no claim about water quality.
+3. Schedule Willow Estate's next call. Verify the owner and date appear. Plan a payment follow-up and confirm the overdue balance stays unchanged.
+4. Under Pilot value, set both win rates to 20% with the other example values unchanged. The added monthly cost should leave a ₹5,000 shortfall. Change the pilot rate to 25% and the example gives a ₹10,000 monthly increase and a three-month setup payback. These fictional amounts are for checking the arithmetic.
+
 ## Four workspaces, one system
 
 **Manager.** Start with open exceptions, renewals, quotes without a next step, work ready to invoice and overdue balances. Each row shows the customer, owner, age and a specific action. Keep the original modules available for detailed work.
