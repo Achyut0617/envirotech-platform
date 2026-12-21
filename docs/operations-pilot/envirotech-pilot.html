@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Envirotech · Pilot workspace</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#102e2b;background:#f3f6f4;font:16px/1.5 "Segoe UI",system-ui,sans-serif}button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:white;border:1px solid #cadbd5;border-radius:10px;min-height:44px;padding:8px 16px;font-weight:600}button:hover{background:#e8f3ee}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #d47721;outline-offset:2px}button:disabled{opacity:.5;cursor:default}.primary{color:white;background:#086354;border-color:#086354}.primary:hover{background:#07483e}h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,4vw,46px);letter-spacing:-.045em;font-weight:650}h2{font-size:20px;letter-spacing:-.025em}p,small,.dim{color:#506b64}small{font-size:14px}section{margin-top:24px}header{background:#073d36;color:white}.bar,main{max-width:1150px;margin:auto;padding:16px 28px}.bar,.line,.row{display:flex;align-items:center;justify-content:space-between;gap:16px}.logo{display:flex;align-items:center;gap:10px;font-size:22px;letter-spacing:-.035em}.bar button{color:#ddf4ea;background:none;border-color:transparent}.bar button:hover,.bar button[aria-pressed=true]{background:#caeedf;color:#073d36}nav{display:flex;gap:5px}main{padding-top:38px;padding-bottom:90px}.intro{margin-bottom:20px}.kicker{font-size:12px;font-weight:700;color:#33645a;text-transform:uppercase;letter-spacing:.1em}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.card,.panel{border:1px solid #dae4df;border-radius:16px;background:white;padding:22px}.card{text-align:left;font-weight:400}.card strong{display:block;font-size:clamp(23px,3vw,32px);letter-spacing:-.04em;font-weight:650;margin:4px 0}.card[aria-pressed=true]{border-color:#026655;box-shadow:0 0 0 2px #026655 inset}.panel{padding:24px}.row{padding:18px 0;border-bottom:1px solid #e2eae5}.row:last-child{border:none;padding-bottom:2px}.who{flex:1;min-width:0}.row b,.row small{display:block}.badge{font-size:13px;background:#e7f4ed;color:#114f40;padding:5px 10px;border-radius:7px;font-weight:600}.warn{background:#fff1d5;color:#825202}.red{background:#ffebe7;color:#9f3728}.row .badge{min-width:115px;text-align:center}.row button{min-width:130px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}label{font-size:14px;font-weight:600}input,select{width:100%;min-width:0;display:block;padding:12px;margin-top:6px;border:1px solid #abc3b8;border-radius:9px;background:white;font-size:16px}dialog{padding:24px;border:0;border-radius:20px;width:min(500px,94vw);color:inherit}dialog::backdrop{background:#052d2bb3}dialog .line{margin-bottom:15px}dialog label{display:block;margin:16px 0}dialog .primary{width:100%;margin-top:10px}.hint{padding:14px;background:#edf5f1;border-radius:10px;font-size:14px;margin:16px 0}.result{background:#083e36;color:white}.result p,.result small{color:#c3e7d7}output{display:block;font-size:34px;font-weight:650;letter-spacing:-.04em}.pair{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;align-items:start}#msg:not(:empty){margin-top:16px;padding:12px 16px;border-left:4px solid #217564;background:#e0f0e6}#msg:empty{display:none}.foot{margin-top:24px;flex-wrap:wrap}.foot small{max-width:650px}#field .panel{max-width:580px;margin:0 auto}#field label{display:block;margin-top:14px}.full{width:100%;margin-top:18px}.demo{color:#bfdfd4;font-size:13px}button.plain{padding:4px 10px;border:0;color:#086354}button.plain:hover{background:#e3f4eb}[hidden]{display:none!important}
+@media(max-width:740px){.bar,main{padding:16px}.bar{flex-wrap:wrap;gap:8px}.logo{font-size:19px}nav{order:3;width:100%}nav button{flex:1;padding:6px 3px;font-size:14px}main{padding-top:24px}.grid{gap:8px}.card{padding:12px;border-radius:11px;display:flex;flex-direction:column;justify-content:space-between}.card strong{font-size:clamp(16px,5vw,24px)}.card p{font-size:13px}.card small{display:none}.panel{padding:16px}.row{display:grid;grid-template-columns:1fr auto;gap:10px}.row .who{grid-column:1/-1}.row .badge{justify-self:start;min-width:0}.row button{min-width:0;padding:8px 12px;font-size:14px}.fields,.pair{grid-template-columns:1fr}.line{gap:8px;flex-wrap:wrap}h2{font-size:18px}.foot{align-items:start}.demo{font-size:12px}dialog{padding:18px}}
+</style></head><body>
+<header><div class="bar"><b class="logo"><svg width="30" height="36" viewBox="0 0 32 38" fill="none" aria-hidden="true"><path d="M16 2C13 8 3 16 3 23a13 13 0 0026 0C29 16 19 8 16 2Z" stroke="#a4e9cb" stroke-width="2.4"/><path d="M8 24q5 3 9-2t10-3M10 29q6 3 11-3" stroke="#a4e9cb" stroke-width="2.3" stroke-linecap="round"/></svg>Envirotech</b><nav aria-label="Prototype views"><button data-page="today">Today</button><button data-page="field">Site log</button><button data-page="impact">Pilot value</button></nav><span class="demo">Concept · Demo data</span></div></header>
+<main>
+<div id="today">
+<div class="intro"><div class="kicker">Operations · Thane</div><h1>Today</h1><p>Pick a priority to see who needs to act.</p></div>
+<div class="grid" id="tiles"></div>
+<section class="panel"><div class="line"><h2 id="focus">Needs attention</h2><button class="plain" id="clear">Show all</button></div><div id="work"></div></section>
+</div>
+<div id="field" hidden><form class="panel" id="log"><div class="line"><span class="kicker">Site log · Morning shift</span><span class="badge warn" id="network">Offline demo</span></div><h1>Riverbend ETP</h1><p>Enter the three sample measurements for this shift.</p>
+<label>Flow (kL/day)<input id="flow" type="number" min="0" step="any" inputmode="decimal" value="85" required></label>
+<label>pH<input id="ph" type="number" min="0" max="14" step="any" inputmode="decimal" value="7.2" required></label>
+<label>TSS (mg/L)<input id="tss" type="number" min="0" step="any" inputmode="decimal" placeholder="Enter value" required></label>
+<p class="hint" id="state">Draft missing TSS. Only complete entries can be sent for review.</p><button type="button" id="draft" class="full">Save draft in demo</button>
+<button class="primary full" type="submit">Simulate reconnect and submit</button><button type="button" class="plain full" id="back">Return to Today</button></form></div>
+<div id="impact" hidden><div class="intro"><div class="kicker">Business case · Illustrative monthly inputs</div><h1>Would the pilot pay for itself?</h1><p>Replace the sample values with estimates from comparable months. A faster payment improves cash timing and does not count as new earnings.</p></div>
+<div class="pair"><div class="panel"><h2>Quote follow-up</h2><form id="model"><div class="fields">
+<label>Qualified quotes per month<input type="number" min="0" max="100000" value="20" name="n" required></label>
+<label>Contribution per extra win (₹)<input type="number" min="0" max="100000000" value="15000" name="amount" required></label>
+<label>Current win rate (%)<input type="number" min="0" max="100" step="any" value="20" name="base" required></label>
+<label>Pilot win rate (%)<input type="number" min="0" max="100" step="any" value="25" name="after" required></label>
+<label>Added monthly cost (₹)<input type="number" min="0" max="100000000" value="5000" name="cost" required></label>
+<label>One-time pilot cost (₹)<input type="number" min="0" max="100000000" value="30000" name="setup" required></label>
+</div></form><small>Contribution per win is the order value less the extra cost of delivering it. Include added staff time and software in monthly costs.</small></div>
+<div class="panel result" aria-live="polite"><p>Estimated monthly contribution change after running costs</p><output id="net"></output><div id="detail"></div><p style="margin-top:20px">Test the downside by setting the pilot win rate equal to your current rate.</p></div></div></div>
+<div role="status" id="msg"></div>
+<div class="line foot"><small>Fictional records for design review. Changes last for this page session. No messages, payments or plant data are transmitted.</small><button id="reset">Reset demo</button></div></main>
+<dialog id="action" aria-labelledby="title"><form id="change"><div class="line"><h2 id="title"></h2><button type="button" id="close">Close</button></div><p id="summary"></p><div id="question"></div><button class="primary" id="submit"></button></form></dialog>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
+const records=[
+ ["Riverbend ETP","Morning shift · TSS missing","Site log","Incomplete","Open log"],
+ ["Oak Park STP","Anita · Retest requested","Site log","Retest pending","Assign retest"],
+ ["Harbour Works","Consent renewal · Evidence pending","Renewals","Due in 7 days","Plan renewal"],
+ ["Maple Workshop","Annual service contract · Awaiting quote","Renewals","Due in 24 days","Plan renewal"],
+ ["Cedar Foods","Invoice E-104 · ₹84,000 outstanding","Collections","9 days late","Follow up"],
+ ["Willow Estate","Service proposal · ₹1,20,000 quoted","Quotes","No next call","Schedule call"]
+];
+const notes = new Map();
+let selected="", current=0;
+const pages=[...document.querySelectorAll("[data-page]")];
+function go(id){
+  for(const button of pages){
+    const active=button.dataset.page===id;
+    el(button.dataset.page).hidden=!active;
+    button.setAttribute("aria-pressed",String(active));
+  }
+  if(id==="field" && draft && el("network").textContent!=="Offline demo") ["flow","ph","tss"].forEach((key,i)=>el(key).value=draft[i]);
+  el("msg").textContent="";
+  window.scrollTo(0,0);
+}
+pages.forEach(b=>b.onclick=()=>go(b.dataset.page));
+function render(){
+  const metrics=[["Site log","Site checks","2","Reading and retest"],["Renewals","Renewals","2","Next 30 days"],["Collections","Overdue","₹84,000","1 invoice"]];
+  el("tiles").replaceChildren();
+  for(const [key,label,value,hint] of metrics){
+    const button=document.createElement("button");
+    button.className="card";
+    button.innerHTML="<p>"+label+"</p><strong>"+value+"</strong><small>"+hint+"</small>";
+    button.setAttribute("aria-pressed",String(selected===key));
+    button.onclick=()=>{selected=selected===key?"":key;render();el("tiles").children[metrics.findIndex(m=>m[0]===key)].focus()};
+    el("tiles").append(button);
+  }
+  el("focus").textContent=selected||"Needs attention";
+  el("clear").hidden=!selected;
+  el("work").replaceChildren();
+  records.forEach(([name,detail,group,flag,action],i)=>{
+    if(selected && group!==selected)return;
+    const row=document.createElement("div");
+    row.className="row";
+    const changed=notes.has(i);
+    const reading=changed&&i===0;
+    row.innerHTML='<div class="who"><b></b><small></small><small></small></div><span></span><button></button>';
+    row.querySelector("b").textContent=name;
+    const lines=row.querySelectorAll("small");
+    lines[0].textContent=reading?"Morning shift":detail;
+    lines[1].textContent=notes.get(i)||"";
+    const badge=row.querySelector("span");
+    badge.textContent=reading?"Needs review":changed&&i===5?"Call planned":flag;
+    badge.className="badge "+(reading||i===5&&changed?"":i===4||i===1?"red":"warn");
+    const b=row.querySelector("button");
+    b.textContent=changed&&i!==0?"Edit plan":action;
+    b.setAttribute("aria-label",b.textContent+" for "+name);
+    b.onclick=()=>openRecord(i);
+    el("work").append(row);
+  });
+}
+el("clear").onclick=()=>{selected="";render()};
+function openRecord(i){
+  if(i===0){go("field");return}
+  current=i;
+  const [name,detail,,,action]=records[i];
+  el("title").textContent=name;
+  el("summary").textContent=detail;
+  el("question").innerHTML='<label>Owner<select id="owner"><option>Anita</option><option>Sagar</option><option>Neha</option></select></label><label>Next action<select id="step"></select></label><label>When<select id="when"><option>Today</option><option>Tomorrow</option><option>In two days</option></select></label>';
+  const options=[[],["Arrange retest","Review lab report"],["Request documents","Check submission"],["Draft proposal","Review pricing"],["Call accounts","Resolve dispute","Check receipt"],["Call prospect","Review scope"]];
+  for(const value of options[i])el("step").add(new Option(value,value));
+  if(notes.has(i))["owner","step","when"].forEach((k,j)=>el(k).value=notes.get(i).split(" · ")[j]);
+  el("submit").textContent=notes.has(i)?"Update plan":action;
+  el("action").showModal();
+}
+el("close").onclick=()=>el("action").close();
+el("change").onsubmit=e=>{
+  e.preventDefault();
+  notes.set(current,["owner","step","when"].map(k=>el(k).value).join(" · "));
+  el("action").close();
+  render();
+  el("msg").textContent="Plan saved in demo. "+records[current][0]+" · "+notes.get(current);
+};
+let draft=null;
+el("draft").onclick=()=>{
+  draft=["flow","ph","tss"].map(k=>el(k).value);
+  el("network").textContent="Draft saved";
+  el("state").textContent="Stored in this tab only. Still awaiting submission.";
+};
+el("log").oninput=()=>{el("state").textContent="Unsaved changes. Check all three values before submitting.";el("network").textContent="Offline demo"};
+el("back").onclick=()=>go("today");
+el("log").onsubmit=e=>{
+  e.preventDefault();
+  const values=["flow","ph","tss"].map(k=>el(k).value);
+  notes.set(0,"Flow "+values[0]+" kL/day · pH "+values[1]+" · TSS "+values[2]+" mg/L");
+  draft=values;
+  el("state").textContent="Sent for review in this demo. No compliance decision has been made.";
+  el("network").textContent="Submitted in demo";
+  render();go("today");
+  el("msg").textContent="Reading received for review in the demo.";
+};
+function estimate(n,amount,base,after,cost,setup){
+  const wins=n*(after-base)/100;
+  const net=wins*amount-cost;
+  return {wins,net,months:net>0?setup/net:null};
+}
+function calculate(){
+ const inputs=[...el("model").querySelectorAll("input")];
+ if(!inputs.every(x=>x.validity.valid)){el("net").textContent="—";el("detail").textContent="Enter valid numbers in all fields. Rates must be between 0 and 100%.";return}
+ const {wins,net,months}=estimate(...inputs.map(x=>x.valueAsNumber));
+ el("net").textContent=money(net);
+ el("detail").textContent="Change in expected wins per month "+Number(wins.toFixed(2))+". "+(months===null?"No positive monthly contribution to recover setup costs.":"Estimated payback "+months.toFixed(1)+" months if sustained.");
+}
+el("model").oninput=calculate;
+el("model").onsubmit=e=>e.preventDefault();
+el("reset").onclick=()=>location.reload();
+calculate();render();go("today");
+</script></body></html>
